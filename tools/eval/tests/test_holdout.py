@@ -28,6 +28,19 @@ def test_opening_the_holdout_leaves_a_numbered_record_each_time(tmp_path):
         (1, "holdout", "b", "ev-d-public-claim"), (2, "holdout", "c", "ev-d-ledger-fix-rerun")]
 
 
+def test_admissions_through_a_symlinked_log_path_share_the_target_and_its_numbering(tmp_path):
+    target = tmp_path / "results" / "holdout-log.json"
+    alias = tmp_path / "alias-log.json"
+    target.parent.mkdir()
+    assert holdout.admit(DATASET, "holdout", "ev-d-public-claim", target, "b" * 40, 1, "2026-11-12") == 1
+    alias.symlink_to(target)
+    assert holdout.admit(DATASET, "holdout", "ev-d-ledger-fix-rerun", alias, "c" * 40, 1, "2026-11-13") == 2
+    assert alias.is_symlink()  # 바꿔 넣기가 별칭을 보통 파일로 덮지 않는다
+    assert holdout.admit(DATASET, "holdout", "ev-d-third-look", target, "d" * 40, 1, "2026-11-14") == 3
+    entries = json.loads(target.read_text(encoding="utf-8"))["entries"]
+    assert [e["entry"] for e in entries] == [1, 2, 3]
+
+
 def test_dev_scoring_needs_no_reason_and_writes_nothing(tmp_path):
     log = tmp_path / "holdout-log.json"
     assert holdout.admit(DATASET, "dev", None, log, "b" * 40, None, "2026-11-12") is None

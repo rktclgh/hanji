@@ -66,6 +66,7 @@ def admit(dataset: Dataset, split: str, reason: str | None, log: Path, engine_co
     if reason is None:
         raise HoldoutSealed(f"{dataset.name}/{split} is sealed: pass --open-holdout <reason>")
     guard.pattern(guard.SLUG)(reason, "$.entries[].reason")  # 잠그기 전에 값부터 본다
+    log = log.resolve()  # 별칭(심볼릭 링크)으로 와도 읽기·잠금·바꿔 넣기가 한 파일을 본다
     log.parent.mkdir(parents=True, exist_ok=True)
     lock = _lock(log)
     try:
